@@ -1,0 +1,44 @@
+Práctica ROS 2 – Guía corta para ejecutar y corregir
+
+Descripción
+Cadena de 5 nodos (ROS 2 Humble):
+sensor\_node → publica /pose (PoseStamped) con trayectoria seno–coseno + ruido.
+filter\_node → suscribe /pose, publica /pose\_filtered (PoseStamped) con media móvil.
+planner\_node → suscribe /pose\_filtered, publica /cmd\_vel (Twist) según umbral de distancia al origen (≤0.8: gira; >0.8: avanza).
+controller\_node → suscribe /cmd\_vel, integra unicycle, publica feedback en /pose que en launch se remapea a /pose\_ctrl.
+logger\_node → suscribe /pose, /pose\_ctrl y /cmd\_vel, guarda CSV en ./logs.
+
+Requisitos
+ROS 2 Humble, Python 3.10, rclpy, geometry\_msgs, launch, launch\_ros, python3-numpy (opcional std\_msgs).
+
+Build
+
+1. colcon build --packages-select py\_pubsub\_practica
+2. source install/setup.bash
+
+Ejecución (todo junto)
+ros2 launch py\_pubsub\_practica run\_nodes.launch.py
+(El launch remapea /pose del controller a /pose\_ctrl.)
+
+Verificación rápida
+ros2 topic echo /pose
+ros2 topic echo /pose\_filtered
+ros2 topic echo /cmd\_vel
+ros2 topic echo /pose\_ctrl
+CSV generado: ./logs/run\_YYYYmmdd\_HHMMSS.csv con columnas:
+stamp\_sec, topic, pose\_x, pose\_y, pose\_theta\_rad, twist\_linear\_x, twist\_angular\_z
+
+Pruebas mínimas
+/pose y /pose\_filtered a \~5–10 Hz; /pose\_filtered más suave que /pose.
+En /cmd\_vel alterna entre avanzar (0.5, 0.0) y evadir (0.0, 0.5).
+/pose\_ctrl avanza en x cuando linear.x>0 y cambia θ cuando angular.z≠0.
+CSV contiene filas para /pose, /pose\_ctrl y /cmd\_vel con tiempos crecientes.
+
+Criterios de corrección (resumen)
+Estructura y build correctos (package.xml, setup.py, launch) – 10 pts.
+sensor\_node publica PoseStamped con ruido y timestamp – 15 pts.
+filter\_node suaviza y publica /pose\_filtered – 15 pts.
+planner\_node calcula distancia y publica Twist coherente – 20 pts.
+controller\_node integra unicycle y publica feedback (remapeado) – 20 pts.
+logger\_node escribe CSV con cabecera y datos correctos – 15 pts.
+README/ejecución clara – 5 pts.
